@@ -1,0 +1,35 @@
+Baseline verification log (re-run after Phase 1 hardening; public/home IPs masked)
+Generated via: ssh myecs (non-root ops user, BatchMode)
+
+===== DATE =====
+Thu Dec 24 11:04:58 PM CST 2026
+===== WHOAMI =====
+ops
+===== OS =====
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+6.8.0-151-generic
+===== SSH DROPIN =====
+PermitRootLogin no
+===== MEM AND DISK =====
+               total        used        free      shared  buff/cache   available
+Mem:           7.4Gi       565Mi       6.0Gi       2.6Mi       1.0Gi       6.8Gi
+Swap:             0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda3        40G  2.7G   35G   8% /
+===== IP =====
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             172.17.193.120/20 metric 100 fe80::216:3eff:fe75:9e4d/64 
+===== LISTEN TCP =====
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*          
+LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*          
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*          
+LISTEN 0      4096            [::]:22           [::]:*          
+===== TIMEZONE =====
+               Local time: Thu 2026-12-24 23:04:58 CST
+           Universal time: Thu 2026-12-24 15:04:58 UTC
+                 RTC time: Thu 2026-12-24 15:04:58
+                Time zone: Asia/Shanghai (CST, +0800)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no

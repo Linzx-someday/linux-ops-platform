@@ -1,0 +1,16 @@
+# OS / Editor temporary files
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# Never commit private keys or secrets
+*.pem
+*.key
+*.ppk
+id_rsa
+id_ecdsa
+id_ed25519
+linux_ops_*_ed25519
+.env
+secrets/
