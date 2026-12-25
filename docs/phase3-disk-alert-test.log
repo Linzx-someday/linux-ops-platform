@@ -1,0 +1,17 @@
+=== 磁盘告警注入开始: 23:23:58 ===
+填充前测试盘状态：
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop0      974M   24K  907M   1% /mnt/alert-disk-test
+=== 写入约 830MB 填充文件（目标使用率 >85%） ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop0      974M  831M   77M  92% /mnt/alert-disk-test
+t=10s | 测试盘使用率=92.17% | 规则状态=pending
+t=20s | 测试盘使用率=92.17% | 规则状态=pending
+t=30s | 测试盘使用率=92.17% | 规则状态=pending
+t=41s | 测试盘使用率=92.17% | 规则状态=pending
+t=51s | 测试盘使用率=92.17% | 规则状态=pending
+t=61s | 测试盘使用率=92.17% | 规则状态=pending
+t=71s | 测试盘使用率=92.17% | 规则状态=firing
+DISK_ALERT_FIRING_CONFIRMED at 23:25:19
+当前 Prometheus 磁盘告警详情：
+{"state": "firing", "labels": {"alertname": "HostDiskUsageHigh", "device": "/dev/loop0", "fstype": "ext4", "instance": "ecs-ubuntu-2404", "job": "node-exporter", "mountpoint": "/mnt/alert-disk-test", "severity": "warning"}, "value": "9.217279640442224e+01"}

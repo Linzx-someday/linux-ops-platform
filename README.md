@@ -62,15 +62,15 @@ flowchart LR
 - [x] 容器互通实测：同一网络临时客户端容器通过服务名 `mysql` 解析并连接 MySQL 成功
 - [x] 分层网络排障与公网访问：通过本机 curl 与外网超时对比定位到安全组未放行 80，开放后公网 HTTP 200 与浏览器访问验证通过
 
-### 阶段 3：监控与告警（进行中）
+### 阶段 3：监控与告警（核心功能已完成）
 
 - [x] 部署 Prometheus 3.13.7 LTS + Node Exporter 1.13.1 + Grafana 13.4.1，监控端口仅绑定 `127.0.0.1`（走 SSH 隧道访问）
 - [x] Node Exporter 挂载宿主机 `/host/proc`、`/host/sys`、`/host/root` 验证抓取真实宿主机指标（2 核、7.35 GiB 内存、约 40G 根分区）
 - [x] 自研 7 面板核心监控看板（CPU/内存/磁盘/在线状态/CPU 趋势/磁盘趋势/eth0 收发速率）通过 Provisioning 自动加载并随仓库管理
 - [x] 配置 3 条告警规则（磁盘使用率、CPU 使用率、抓取目标失联），通过 `promtool` 校验与 `/-/reload` 热重载加载，确认 `health=ok`
 - [x] CPU 高负载故障模拟：双进程并行 + `--cpus=1.8` 配额上限安全压测，实测 `inactive → pending（for 1m 计时）→ firing → 停止后自动恢复 inactive` 完整闭环
-- [ ] 磁盘使用率告警触发与恢复实测（loop 独立测试盘安全方案）
-- [ ] Alertmanager 告警通知实际送达验证 与 `mysqld_exporter` MySQL 指标采集（计划补齐）
+- [x] 磁盘使用率告警触发与恢复实测：1GB loop 独立测试盘写满至 92% 触发 `FIRING`（系统盘 `/` 不受影响），删除填充文件后 10 秒内恢复 `INACTIVE`
+- [ ] 可选增强（后续视需要补充）：Alertmanager 告警邮件通知送达验证 与 `mysqld_exporter` MySQL 指标采集
 
 ### 后续阶段（未开始）
 
@@ -155,16 +155,29 @@ Nginx 公网 HTTP 页面运行验证（安全组放行 80 后浏览器访问成�
 
 ![Nginx 公网访问](screenshots/04-nginx-public-http-ok.png)
 
-监控看板（Grafana Provisioning 自动加载，当前为新版本指标数据）：
+监控看板（Grafana Provisioning 自动加载）：
 
 ![Grafana 核心监控看板](screenshots/05-grafana-dashboard.png)
+
+磁盘告警规则正常未触发状态（INACTIVE）：
+
+![告警正常状态](screenshots/06-alerts-inactive-before.png)
+
+磁盘测试盘写入触发 `HostDiskUsageHigh`（FIRING，挂载点标签 `/mnt/alert-disk-test`）：
+
+![磁盘告警触发](screenshots/07-alerts-firing-disk.png)
+
+同一时刻 Grafana 根分区仍保持正常水位（loop 测试隔离验证）：
+
+![测试期间根分区正常](screenshots/08-grafana-during-disk-test.png)
 
 ## 快速导航
 
 - 阶段 1 实施与踩坑：[docs/phase1-linux-init.md](docs/phase1-linux-init.md) ｜ [阶段 1 核验日志](docs/phase1-baseline-verification.log)
 - 阶段 2 设计与实测：[docs/phase2-docker-compose.md](docs/phase2-docker-compose.md) ｜ [阶段 2 核验日志](docs/phase2-verification.log)
 - 2026-12 组件版本原地升级与离线搬运复盘：[docs/upgrade-2026-12-stack.md](docs/upgrade-2026-12-stack.md) ｜ [升级核验日志](docs/upgrade-2026-12-verification.log)
-- CPU 告警触发与恢复时间线：[docs/phase3-cpu-alert-test.log](docs/phase3-cpu-alert-test.log)
+- 阶段 3 监控告警设计与故障模拟报告：[docs/phase3-monitoring-alerts.md](docs/phase3-monitoring-alerts.md)
+- CPU 告警触发与恢复时间线：[docs/phase3-cpu-alert-test.log](docs/phase3-cpu-alert-test.log) ｜ 磁盘告警测试日志：[docs/phase3-disk-alert-test.log](docs/phase3-disk-alert-test.log)
 
 ## 安全说明
 
