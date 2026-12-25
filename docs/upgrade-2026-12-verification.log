@@ -1,0 +1,50 @@
+Phase 2/3 component upgrade verification log (2026-12 latest versions)
+Generated at: 2026-12-25 23:06:23 CST
+=== docker image prune -f (dangling only) ===
+Total reclaimed space: 0B
+=== 1. Running containers & image versions ===
+NAME            IMAGE                        STATUS
+grafana         grafana/grafana:13.4.1       Up About a minute
+mysql-db        mysql:9.7.4                  Up About a minute (healthy)
+nginx-web       nginx:1.30.9-alpine          Up About a minute
+node-exporter   prom/node-exporter:v1.13.1   Up About a minute
+prometheus      prom/prometheus:v3.13.7      Up About a minute
+--- docker images ---
+mysql:9.7.4 | 1.26GB
+grafana/grafana:13.4.1 | 2.02GB
+nginx:1.30.9-alpine | 102MB
+prom/prometheus:v3.13.7 | 361MB
+prom/node-exporter:v1.13.1 | 43.7MB
+mysql:8.0 | 1.1GB
+hello-world:latest | 25.9kB
+nginx:1.27-alpine | 74.5MB
+prom/prometheus:v2.55.0 | 407MB
+grafana/grafana:11.2.0 | 635MB
+prom/node-exporter:v1.8.2 | 38.2MB
+=== 2. Runtime version checks ===
+nginx version: nginx/1.30.9
+9.7.4
+1	persist-ok-2026
+Prometheus 3.13.7
+node_exporter, version 1.13.1 (branch: HEAD, revision: 0192dd896337e6eeb5935024cd5d8aec431caf3a)
+{
+  "database": "ok",
+  "version": "13.4.1",
+  "commit": "25306c3ca1d6041a9bb335bc5f88594c99587a5f"
+}
+=== 3. Web and socket bindings ===
+Local HTTP 200
+Server: nginx/1.30.9
+LISTEN 0      4096       127.0.0.1:3000      0.0.0.0:*          
+LISTEN 0      4096       127.0.0.1:3306      0.0.0.0:*          
+LISTEN 0      4096       127.0.0.1:9090      0.0.0.0:*          
+LISTEN 0      4096       127.0.0.1:9100      0.0.0.0:*          
+LISTEN 0      4096         0.0.0.0:80        0.0.0.0:*          
+LISTEN 0      4096            [::]:80           [::]:*          
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda3        40G  9.2G   29G  25% /
+=== 4. Prometheus targets & rules ===
+Targets: [('node-exporter', 'up'), ('prometheus', 'up')]
+HostDiskUsageHigh state=inactive health=ok
+HostHighCPUUsage state=inactive health=ok
+ScrapeTargetDown state=inactive health=ok

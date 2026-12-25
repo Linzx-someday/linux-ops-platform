@@ -20,15 +20,19 @@ flowchart LR
     SG --> UFW[UFW 本机防火墙<br/>默认拒绝入站]
     SG -->|HTTP 80| UFW
     subgraph ECS[Ubuntu 24.04 LTS ECS]
-        UFW --> Ops[系统运维层<br/>ops + sudo / cron]
+        UFW --> Ops[系统运维层<br/>ops + sudo]
         UFW --> C[Docker Compose<br/>ops-bridge-net 桥接网络]
-        C --> Web[Nginx 1.27<br/>80:80 端口映射]
-        C --> DB[(MySQL 8.0<br/>ops-mysql-data 命名卷)]
-        Ops -.-> Mon[Prometheus + Node Exporter + Grafana<br/>阶段 3 待部署]
+        C --> Web[Nginx 1.30.9 stable<br/>80:80 端口映射]
+        C --> DB[(MySQL 9.7.4 LTS<br/>ops-mysql97-data 命名卷)]
+        C --> NE[Node Exporter 1.13.1<br/>127.0.0.1:9100 仅回环]
+        NE --> Prom[Prometheus 3.13.7 LTS<br/>127.0.0.1:9090 抓取与告警]
+        Prom --> Graf[Grafana 13.4.1 OSS<br/>127.0.0.1:3000 自动加载看板]
     end
+    Dev -.->|SSH -L 隧道访问 3000/9090<br/>不对公网开放| Prom
+    Dev -.-> Graf
 ```
 
-实线部分为已部署并验证运行的组件；虚线部分为后续阶段计划接入的组件（当前尚未部署）。
+上图组件均已部署并在服务器实测运行；Grafana（3000）与 Prometheus（9090）仅绑定 `127.0.0.1`，通过 SSH 本地端口转发（`ssh -L`）安全访问。
 
 ## 在线演示与部署地址
 
@@ -52,19 +56,27 @@ flowchart LR
 
 - [x] 安装 Docker CE（阿里云 docker-ce 镜像源 + Docker 官方 GPG 公钥验签）与 Compose V2 插件，配置 `ops` 免 sudo 运行并说明权限风险
 - [x] 实测 Docker Hub 直连超时，测试多个公共加速站可用性后配置 `daemon.json` `registry-mirrors` 并拉取验证成功
-- [x] 编写 `deploy/docker-compose.yml`：Nginx 1.27-alpine + MySQL 8.0（固定版本标签），自定义桥接网络 `ops-bridge-net`
-- [x] 数据与权限：MySQL 数据挂命名卷 `ops-mysql-data`；Nginx 静态页绑定挂载设为只读 `:ro`；MySQL 3306 仅绑定 `127.0.0.1`；数据库密码存 `.env`（600）不入库
-- [x] 持久化实测：`--force-recreate` 销毁重建 MySQL 容器（ID 变化验证）后，测试库表数据完整保留
+- [x] 编写 `deploy/docker-compose.yml`：Nginx + MySQL（固定版本标签，已原地升级至 2026-12 最新 `nginx:1.30.9-alpine` 与 `mysql:9.7.4`），自定义桥接网络 `ops-bridge-net`
+- [x] 数据与权限：MySQL 数据挂命名卷（升级后用独立新卷 `ops-mysql97-data`，旧卷 `ops-mysql-data` 保留回滚）；Nginx 静态页绑定挂载设为只读 `:ro`；MySQL 3306 仅绑定 `127.0.0.1`；密码存 `.env`（600）不入库
+- [x] 持久化实测：`--force-recreate` 销毁重建 MySQL 容器（ID 变化验证）后，测试库表数据完整保留；跨大版本升级（8.0 → 9.7 LTS）通过业务库逻辑备份导出导入验证成功
 - [x] 容器互通实测：同一网络临时客户端容器通过服务名 `mysql` 解析并连接 MySQL 成功
 - [x] 分层网络排障与公网访问：通过本机 curl 与外网超时对比定位到安全组未放行 80，开放后公网 HTTP 200 与浏览器访问验证通过
 
+### 阶段 3：监控与告警（进行中）
+
+- [x] 部署 Prometheus 3.13.7 LTS + Node Exporter 1.13.1 + Grafana 13.4.1，监控端口仅绑定 `127.0.0.1`（走 SSH 隧道访问）
+- [x] Node Exporter 挂载宿主机 `/host/proc`、`/host/sys`、`/host/root` 验证抓取真实宿主机指标（2 核、7.35 GiB 内存、约 40G 根分区）
+- [x] 自研 7 面板核心监控看板（CPU/内存/磁盘/在线状态/CPU 趋势/磁盘趋势/eth0 收发速率）通过 Provisioning 自动加载并随仓库管理
+- [x] 配置 3 条告警规则（磁盘使用率、CPU 使用率、抓取目标失联），通过 `promtool` 校验与 `/-/reload` 热重载加载，确认 `health=ok`
+- [x] CPU 高负载故障模拟：双进程并行 + `--cpus=1.8` 配额上限安全压测，实测 `inactive → pending（for 1m 计时）→ firing → 停止后自动恢复 inactive` 完整闭环
+- [ ] 磁盘使用率告警触发与恢复实测（loop 独立测试盘安全方案）
+- [ ] Alertmanager 告警通知实际送达验证 与 `mysqld_exporter` MySQL 指标采集（计划补齐）
+
 ### 后续阶段（未开始）
 
-- [ ] 阶段 3：Prometheus + Node Exporter + Grafana 监控与告警规则验证
-- [ ] 阶段 4：Shell 资源巡检、日志清理、文件备份与 `cron` 定时任务
-- [ ] 阶段 5：MySQL 自动备份、完整性校验与误删恢复
-- [ ] 阶段 6：六类故障模拟、排查记录与恢复验证（至少精做三类闭环）
-- [ ] 阶段 7：干净环境从零重部署验收与完整排障文档
+- [ ] 阶段 4：Shell 巡检、日志清理、备份恢复脚本与定时调度（最小权限账号、`flock`、SHA-256 校验、隔离实例恢复演练）
+- [ ] 阶段 5：受控故障模拟与六段式排障报告（端口冲突、防火墙访问异常、磁盘不足、MySQL 异常/误删恢复）
+- [ ] 阶段 6：本机 VMware 干净 Ubuntu 24.04 环境从零复部署验收与脱稿讲解自测
 
 ## 仓库结构（随实际内容逐步创建）
 
@@ -72,22 +84,45 @@ flowchart LR
 linux-ops-platform/
 ├── deploy/
 │   ├── ssh/                 # sshd 配置分片（服务器初始化加固）
-│   ├── docker-compose.yml   # Nginx + MySQL 编排配置（端口/网络/卷/健康检查）
+│   ├── docker-compose.yml   # Nginx + MySQL + 监控栈编排配置（端口/网络/卷/健康检查）
 │   ├── .env.example         # 密码变量模板（真实 .env 不入库）
 │   └── html/index.html      # Nginx 自定义静态首页
+├── monitoring/
+│   ├── prometheus/
+│   │   ├── prometheus.yml   # Prometheus 抓取目标与规则文件配置
+│   │   └── rules/host_alerts.yml  # 磁盘/CPU/目标失联告警规则
+│   └── grafana/
+│       ├── dashboards/linux-core-dashboard.json  # 7 面板核心监控看板
+│       └── provisioning/    # Grafana 数据源与看板自动加载配置
 ├── docs/
 │   ├── phase1-linux-init.md # 阶段 1 实施步骤、原理与踩坑复盘
-│   ├── phase1-baseline-verification.log  # 阶段 1 加固后核验日志（IP 已脱敏）
 │   ├── phase2-docker-compose.md          # 阶段 2 设计、部署与实测报告
-│   └── phase2-verification.log           # 阶段 2 容器与持久化复核日志
+│   ├── upgrade-2026-12-stack.md          # 组件原地升级至 2026-12 新版记录与踩坑复盘
+│   ├── upgrade-2026-12-verification.log  # 升级后版本/数据/监控实测日志
+│   └── phase3-cpu-alert-test.log         # CPU 告警触发→恢复原始时间线日志
 ├── screenshots/             # 真实控制台/运行截图
 ├── .gitignore               # 拦截私钥与 .env 等敏感文件入库
 └── README.md
 ```
 
-> `monitoring/`、`scripts/`、`backup/`、`fault-injection/` 等目录将在对应阶段产生实际配置与脚本后再加入，避免空目录占位。
+> `scripts/`、`backup/`、`fault-injection/` 等目录将在对应阶段产生实际脚本后再加入，避免空目录占位。
 
-## 服务启停与复现（阶段 2）
+## 服务启停与复现（阶段 2 / 3）
+
+监控栈通过 SSH 隧道在本机浏览器安全访问（无需在公网开放 3000/9090 端口）：
+
+```bash
+# 本机终端执行（保持该窗口开启）
+ssh -L 3000:localhost:3000 -L 9090:localhost:9090 myecs
+# 浏览器访问 http://localhost:3000/d/linux-ops-core 与 http://localhost:9090/alerts
+```
+
+修改告警规则后的安全热加载（在服务器执行）：
+
+```bash
+docker exec prometheus promtool check rules /etc/prometheus/rules/host_alerts.yml
+curl -X POST http://127.0.0.1:9090/-/reload
+```
 
 服务器部署目录：`/home/ops/linux-ops-platform/deploy/`（详细说明见 [docs/phase2-docker-compose.md](docs/phase2-docker-compose.md)）：
 
@@ -120,10 +155,16 @@ Nginx 公网 HTTP 页面运行验证（安全组放行 80 后浏览器访问成�
 
 ![Nginx 公网访问](screenshots/04-nginx-public-http-ok.png)
 
+监控看板（Grafana Provisioning 自动加载，当前为新版本指标数据）：
+
+![Grafana 核心监控看板](screenshots/05-grafana-dashboard.png)
+
 ## 快速导航
 
 - 阶段 1 实施与踩坑：[docs/phase1-linux-init.md](docs/phase1-linux-init.md) ｜ [阶段 1 核验日志](docs/phase1-baseline-verification.log)
 - 阶段 2 设计与实测：[docs/phase2-docker-compose.md](docs/phase2-docker-compose.md) ｜ [阶段 2 核验日志](docs/phase2-verification.log)
+- 2026-12 组件版本原地升级与离线搬运复盘：[docs/upgrade-2026-12-stack.md](docs/upgrade-2026-12-stack.md) ｜ [升级核验日志](docs/upgrade-2026-12-verification.log)
+- CPU 告警触发与恢复时间线：[docs/phase3-cpu-alert-test.log](docs/phase3-cpu-alert-test.log)
 
 ## 安全说明
 

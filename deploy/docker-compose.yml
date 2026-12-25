@@ -1,6 +1,6 @@
 services:
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.30.9-alpine
     container_name: nginx-web
     restart: unless-stopped
     ports:
@@ -11,7 +11,7 @@ services:
       - ops-net
 
   mysql:
-    image: mysql:8.0
+    image: mysql:9.7.4
     container_name: mysql-db
     restart: unless-stopped
     environment:
@@ -20,15 +20,69 @@ services:
     ports:
       - "127.0.0.1:3306:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
+      # Dedicated volume for MySQL 9.7 LTS; legacy ops-mysql-data retained on host for rollback.
+      - mysql97-data:/var/lib/mysql
     networks:
       - ops-net
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysqladmin ping -h localhost -uroot --silent"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 40s
+
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    networks:
+      - ops-net
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    pid: host
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/host/root"
+    ports:
+      - "127.0.0.1:9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - "/:/host/root:ro,rslave"
+    networks:
+      - ops-net
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ../monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - ops-net
 
 networks:
   ops-net:
@@ -36,5 +90,9 @@ networks:
     driver: bridge
 
 volumes:
-  mysql-data:
-    name: ops-mysql-data
+  mysql97-data:
+    name: ops-mysql97-data
+  prometheus-data:
+    name: ops-prometheus-data
+  grafana-data:
+    name: ops-grafana-data

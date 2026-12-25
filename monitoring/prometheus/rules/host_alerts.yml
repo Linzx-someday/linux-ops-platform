@@ -1,0 +1,29 @@
+groups:
+  - name: host_basic_alerts
+    rules:
+      - alert: HostDiskUsageHigh
+        expr: (1 - node_filesystem_avail_bytes{job="node-exporter",fstype=~"ext4|xfs"} / node_filesystem_size_bytes{job="node-exporter",fstype=~"ext4|xfs"}) * 100 > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "磁盘分区使用率超过 80%"
+          description: '主机 {{ $labels.instance }} 挂载点 {{ $labels.mountpoint }} 使用率已达 {{ $value | printf "%.2f" }}%，持续超过 1 分钟。'
+
+      - alert: HostHighCPUUsage
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[2m]))) > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU 使用率持续超过 80%"
+          description: '主机 {{ $labels.instance }} 的 CPU 使用率为 {{ $value | printf "%.2f" }}%，已持续超过 1 分钟。'
+
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "监控抓取目标失联"
+          description: '任务 {{ $labels.job }} 的目标 {{ $labels.instance }} 已持续 30 秒无法被抓取。'

@@ -14,3 +14,8 @@ id_ed25519
 linux_ops_*_ed25519
 .env
 secrets/
+backups/
+*.sql
+*.sql.gz
+*.db
+*.db-*

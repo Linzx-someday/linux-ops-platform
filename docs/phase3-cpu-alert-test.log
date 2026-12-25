@@ -1,0 +1,35 @@
+=== 并行 CPU 故障注入开始（2 个并行循环进程 + --cpus=1.8 配额上限） ===
+开始时间: 20:44:10
+压测 t=16s | state=inactive | 2m均值CPU=7.89%
+压测 t=31s | state=inactive | 2m均值CPU=19.4%
+压测 t=48s | state=inactive | 2m均值CPU=30.69%
+压测 t=63s | state=inactive | 2m均值CPU=54.62%
+压测 t=79s | state=inactive | 2m均值CPU=66.18%
+压测 t=94s | state=inactive | 2m均值CPU=77.32%
+压测 t=110s | state=inactive | 2m均值CPU=85.66%
+压测 t=125s | state=pending | 2m均值CPU=85.51%
+压测 t=141s | state=pending | 2m均值CPU=85.66%
+压测 t=156s | state=pending | 2m均值CPU=85.58%
+压测 t=171s | state=pending | 2m均值CPU=85.58%
+压测 t=187s | state=firing | 2m均值CPU=85.75%
+=== 告警已 Firing，保持负载最多 225 秒供页面观察截图（每 15 秒记录一次） ===
+保持观察 t=202s | state=firing | 2m均值CPU=85.92%
+保持观察 t=217s | state=firing | 2m均值CPU=86.28%
+保持观察 t=233s | state=firing | 2m均值CPU=86.91%
+保持观察 t=249s | state=firing | 2m均值CPU=87.58%
+保持观察 t=265s | state=firing | 2m均值CPU=86.7%
+保持观察 t=280s | state=firing | 2m均值CPU=86.99%
+保持观察 t=295s | state=firing | 2m均值CPU=86.77%
+保持观察 t=311s | state=firing | 2m均值CPU=86.98%
+保持观察 t=326s | state=firing | 2m均值CPU=86.28%
+保持观察 t=341s | state=firing | 2m均值CPU=85.62%
+保持观察 t=357s | state=firing | 2m均值CPU=85.21%
+保持观察 t=372s | state=firing | 2m均值CPU=85.32%
+保持观察 t=388s | state=firing | 2m均值CPU=84.7%
+保持观察 t=403s | state=firing | 2m均值CPU=85.37%
+保持观察 t=418s | state=firing | 2m均值CPU=85.64%
+=== 停止压测并清理容器: 20:51:08 ===
+容器清理检查: 已完全移除
+恢复观察 停压测后+15s | state=firing | 2m均值CPU=83.44%
+恢复观察 停压测后+30s | state=inactive | 2m均值CPU=72.14%
+RESULT: FIRED=1, final_state=inactive (恢复成功)
