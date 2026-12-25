@@ -33,7 +33,7 @@ ssh -L 3000:localhost:3000 -L 9090:localhost:9090 myecs
 
 - 数据源自动配置：`monitoring/grafana/provisioning/datasources/prometheus.yml`（固定 `uid: prometheus-ds`）。
 - 看板自动加载配置：`monitoring/grafana/provisioning/dashboards/dashboards.yml`（分组 `Ops Basics`，每 30s 扫描目录变更）。
-- 看板 JSON：`monitoring/grafana/dashboards/linux-core-dashboard.json`（uid `linux-ops-core`），7 个面板分别为：
+- 看板 JSON：`monitoring/grafana/dashboards/linux-core-dashboard.json`（uid `linux-ops-core`），8 个面板（前 7 个 + 第 8 个按挂载点动态显示所有 `ext4/xfs` 分区使用率的 `bargauge` 面板，≥80% 变红与告警线对齐）。核心 7 个分别为：
   1. CPU 使用率（Gauge）：`100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])))`
   2. 内存使用率（Gauge，基于 MemAvailable）：`100 * (1 - MemAvailable / MemTotal)`
   3. 根分区磁盘使用率（Gauge）：`100 * (1 - avail_bytes{mountpoint="/"} / size_bytes{mountpoint="/"})`

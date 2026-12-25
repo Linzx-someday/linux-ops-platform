@@ -66,7 +66,7 @@ flowchart LR
 
 - [x] 部署 Prometheus 3.13.7 LTS + Node Exporter 1.13.1 + Grafana 13.4.1，监控端口仅绑定 `127.0.0.1`（走 SSH 隧道访问）
 - [x] Node Exporter 挂载宿主机 `/host/proc`、`/host/sys`、`/host/root` 验证抓取真实宿主机指标（2 核、7.35 GiB 内存、约 40G 根分区）
-- [x] 自研 7 面板核心监控看板（CPU/内存/磁盘/在线状态/CPU 趋势/磁盘趋势/eth0 收发速率）通过 Provisioning 自动加载并随仓库管理
+- [x] 自研 8 面板核心监控看板（CPU/内存/磁盘/在线状态/CPU 趋势/磁盘趋势/eth0 收发速率/按挂载点动态显示各分区使用率）通过 Provisioning 自动加载并随仓库管理
 - [x] 配置 3 条告警规则（磁盘使用率、CPU 使用率、抓取目标失联），通过 `promtool` 校验与 `/-/reload` 热重载加载，确认 `health=ok`
 - [x] CPU 高负载故障模拟：双进程并行 + `--cpus=1.8` 配额上限安全压测，实测 `inactive → pending（for 1m 计时）→ firing → 停止后自动恢复 inactive` 完整闭环
 - [x] 磁盘使用率告警触发与恢复实测：1GB loop 独立测试盘写满至 92% 触发 `FIRING`（系统盘 `/` 不受影响），删除填充文件后 10 秒内恢复 `INACTIVE`
@@ -100,12 +100,33 @@ linux-ops-platform/
 │   ├── upgrade-2026-12-stack.md          # 组件原地升级至 2026-12 新版记录与踩坑复盘
 │   ├── upgrade-2026-12-verification.log  # 升级后版本/数据/监控实测日志
 │   └── phase3-cpu-alert-test.log         # CPU 告警触发→恢复原始时间线日志
+├── fault-injection/
+│   └── disk-alert-lab.sh    # 磁盘告警演练脚本（loop 隔离测试盘 start/status/stop，带安全检查）
 ├── screenshots/             # 真实控制台/运行截图
 ├── .gitignore               # 拦截私钥与 .env 等敏感文件入库
 └── README.md
 ```
 
-> `scripts/`、`backup/`、`fault-injection/` 等目录将在对应阶段产生实际脚本后再加入，避免空目录占位。
+> `scripts/`、`backup/` 等目录将在对应阶段产生实际脚本后再加入，避免空目录占位。
+
+### 自己动手玩磁盘告警（loop 隔离测试盘）
+
+Grafana 看板底部第 8 面板「各磁盘分区使用率」按 `mountpoint` 自动列出所有 `ext4/xfs` 分区，超过 70% 变黄、超过 80% 变红（与告警阈值对齐）。在服务器上执行：
+
+```bash
+# 1. 创建并挂载 1GB 独立 loop 测试盘（只需输一次 ops 密码）
+sudo bash /home/ops/linux-ops-platform/fault-injection/disk-alert-lab.sh start
+
+# 2. 用普通用户往里写一个 850MB 大文件（无需 sudo）
+fallocate -l 850M /mnt/alert-disk-test/my-big-file.bin
+
+# 3. 查看当前用量与告警状态（也可直接看 Grafana 第 8 面板和 Prometheus /alerts）
+bash /home/ops/linux-ops-platform/fault-injection/disk-alert-lab.sh status
+
+# 4. 删掉大文件观察自动恢复，最后卸载并清理测试盘
+rm /mnt/alert-disk-test/my-big-file.bin
+sudo bash /home/ops/linux-ops-platform/fault-injection/disk-alert-lab.sh stop
+```
 
 ## 服务启停与复现（阶段 2 / 3）
 
