@@ -1,0 +1,32 @@
+Phase 2 verification log (re-run via ssh myecs as ops; sensitive/public IPs masked where applicable)
+Generated at: 2026-12-25 15:45:15 CST
+=== 1. docker compose ps ===
+NAME        IMAGE               COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+mysql-db    mysql:8.0           "docker-entrypoint.s…"   mysql     20 minutes ago   Up 20 minutes (healthy)   127.0.0.1:3306->3306/tcp, 33060/tcp
+nginx-web   nginx:1.27-alpine   "/docker-entrypoint.…"   nginx     29 minutes ago   Up 29 minutes             0.0.0.0:80->80/tcp, [::]:80->80/tcp
+=== 2. docker images ===
+mysql:8.0 | size 1.1GB
+hello-world:latest | size 25.9kB
+nginx:1.27-alpine | size 74.5MB
+=== 3. local HTTP response headers and title ===
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Fri, 25 Dec 2026 07:45:15 GMT
+Content-Type: text/html
+Content-Length: 1146
+  <title>linux-ops-platform</title>
+=== 4. listening sockets (80 and 3306) ===
+LISTEN 0      4096       127.0.0.1:3306      0.0.0.0:*          
+LISTEN 0      4096         0.0.0.0:80        0.0.0.0:*          
+LISTEN 0      4096            [::]:80           [::]:*          
+=== 5. MySQL version query via container env password ===
+8.0.46
+=== 6. persistence check table ===
+1	persist-ok-2026
+=== 7. custom network subnet and containers ===
+Name=ops-bridge-net Driver=bridge Subnet=172.19.0.0/16
+=== 8. named volume mountpoint ===
+Volume=ops-mysql-data Mountpoint=/var/lib/docker/volumes/ops-mysql-data/_data
+=== 9. .env permission ===
+-rw------- 1 ops ops 53 Dec 25 14:41 .env
+-rw------- 1 ops ops 53 Dec 25 14:41 .env

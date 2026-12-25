@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>linux-ops-platform</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 760px; margin: 60px auto; padding: 0 24px; line-height: 1.7; color: #222; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 4px; background: #e8f5e9; color: #1b5e20; font-size: 14px; }
+    code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <span class="badge">Docker Compose 运行中</span>
+  <h1>Linux 服务器自动化运维与监控平台</h1>
+  <p>本页面由运行在 Docker 容器中的 <strong>Nginx</strong> 提供（通过宿主机绑定挂载只读映射）。</p>
+  <ul>
+    <li>Web 容器：<code>nginx-web</code>（镜像 <code>nginx:1.27-alpine</code>）</li>
+    <li>数据库容器：<code>mysql-db</code>（镜像 <code>mysql:8.0</code>，仅在 Docker 内网与本机回环开放）</li>
+    <li>自定义桥接网络：<code>ops-bridge-net</code></li>
+  </ul>
+</body>
+</html>
